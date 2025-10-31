@@ -1,0 +1,71 @@
+version: '3.9'
+
+services:
+  task-service-1:
+    build:
+      context: ./service1
+    container_name: task-service-1
+    ports:
+      - "8001:8001"
+    depends_on:
+      - db
+    environment:
+      - DATABASE_HOST=db
+      - DATABASE_PORT=5432
+      - DATABASE_NAME=mydb
+      - DATABASE_USER=myuser
+      - DATABASE_PASSWORD=mypassword
+    networks:
+      - my_network
+
+  task-service-2:
+    build:
+      context: ./service2
+    container_name: task-service-2
+    ports:
+      - "8002:8002"
+    depends_on:
+      - task-service-1
+      - db
+      - redis
+    environment:
+      - DATABASE_HOST=db
+      - DATABASE_PORT=5432
+      - DATABASE_NAME=mydb
+      - DATABASE_USER=myuser
+      - DATABASE_PASSWORD=mypassword
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    networks:
+      - my_network
+
+  redis:
+    image: redis:7
+    container_name: task-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - my_network
+
+  db:
+    image: postgres:16
+    container_name: task-db
+    restart: always
+    environment:
+      - POSTGRES_DB=mydb
+      - POSTGRES_USER=myuser
+      - POSTGRES_PASSWORD=mypassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - my_network
+
+networks:
+  my_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
